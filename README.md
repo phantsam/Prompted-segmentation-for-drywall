@@ -1,6 +1,6 @@
 # Prompted Segmentation for Drywall QA
 
-Text-conditioned binary segmentation using CLIPSeg + SAM. Give it an image and a prompt, it returns a binary mask.
+Text conditioned binary segmentation using CLIPSeg + SAM. Give it an image and a prompt, it returns a binary mask.
 
 ---
 
@@ -11,17 +11,17 @@ Text-conditioned binary segmentation using CLIPSeg + SAM. Give it an image and a
 | `segment crack` | Wall cracks |
 | `segment taping area` | Drywall joint tape |
 
-Output masks are single-channel PNGs, values `{0, 255}`, same size as the source image. Filenames: `{image_id}__{prompt}.png`, e.g. `123__segment_crack.png`.
+Output masks are single channel PNGs, values `{0, 255}`, same size as the source image. Filenames: `{image_id}__{prompt}.png`, e.g. `123__segment_crack.png`.
 
 ---
 
 ## How it works
 
-**CLIPSeg** does the text-to-mask part. The CLIP backbone encodes both the image and the prompt; a small transformer decoder produces a heatmap from that. It was picked over heavier options like Mask2Former because it doesn't need large pixel-annotated datasets to work, which matters when you only have ~800 labeled drywall images.
+**CLIPSeg** does the text to mask part. The CLIP backbone encodes both the image and the prompt; a small transformer decoder produces a heatmap from that. It was picked over heavier options like Mask2Former because it doesn't need large pixel annotated datasets to work, which matters when you only have ~800 labeled drywall images.
 
 **SAM vit_b** runs at inference only, sharpening the coarse CLIPSeg output. Connected components get extracted from the probability map, each bounding box goes to SAM, SAM returns cleaner boundaries. It's not involved in training at all.
 
-**CLIP unfreezing:** bottom 10 layers stay frozen, top 2 (indices 10 and 11) are fine tuned at a lower lr (1e-5 vs the decoder's 1e-4). This lets the model pick up construction-domain texture without forgetting what CLIP already knows about matching text to images.
+**CLIP unfreezing:** bottom 10 layers stay frozen, top 2 (indices 10 and 11) are fine tuned at a lower lr (1e-5 vs the decoder's 1e-4). This lets the model pick up construction domain texture without forgetting what CLIP already knows about matching text to images.
 
 ---
 
@@ -35,7 +35,7 @@ Output masks are single-channel PNGs, values `{0, 255}`, same size as the source
 
 **Crack masks** are from COCO polygon annotations converted to binary PNGs via pycocotools. Clean ground truth.
 
-**Drywall masks** are SAM pseudo-labels from bounding boxes -- the dataset has no pixel annotations. SAM picks the most visually obvious region inside each box, which for a well-finished joint (designed to blend in) is often the wrong thing entirely: a texture gradient, a shadow, a neighbouring panel. The drywall model is being trained on inconsistent supervision, and that's the main reason it underperforms. Not the architecture.
+**Drywall masks** are SAM pseudo labels from bounding boxes -- the dataset has no pixel annotations. SAM picks the most visually obvious region inside each box, which for a well finished joint (designed to blend in) is often the wrong thing entirely: a texture gradient, a shadow, a neighbouring panel. The drywall model is being trained on inconsistent supervision, and that's the main reason it underperforms. Not the architecture.
 
 **Augmentation:** horizontal/vertical flip, +/-15 degree rotation, random resized crop (0.5-1.0 scale), color jitter. WeightedRandomSampler handles the 5.5:1 size imbalance between datasets.
 
@@ -93,7 +93,7 @@ Datasets go in:
 | File | What it does |
 |---|---|
 | `train_new.py` | Everything: mask generation, training, threshold tuning, inference, visuals |
-| `sam2train.py` | GroundedSAM2 zero-shot run (tested as a comparison, scored 0.20 avg mIoU) |
+| `sam2train.py` | GroundedSAM2 zero shot run (tested as a comparison, scored 0.20 avg mIoU) |
 | `predictions/` | Output masks |
 | `training_curves.png` | Loss and mIoU over 20 epochs |
 | `visuals_crack_predictions.png` | 4 crack examples: original, GT, prediction |
